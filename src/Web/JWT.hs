@@ -153,12 +153,12 @@ type IntDate = NumericDate
 
 -- | A JSON numeric value representing the number of seconds from
 -- 1970-01-01T0:0:0Z UTC until the specified UTC date/time.
-newtype NumericDate = NumericDate Integer deriving (Show, Eq, Ord)
+newtype NumericDate = NumericDate Scientific deriving (Show, Eq, Ord)
 
 
 -- | Return the seconds since 1970-01-01T0:0:0Z UTC for the given 'IntDate'
 secondsSinceEpoch :: NumericDate -> NominalDiffTime
-secondsSinceEpoch (NumericDate s) = fromInteger s
+secondsSinceEpoch (NumericDate s) = realToFrac s
 
 -- | A JSON string value, with the additional requirement that while
 -- arbitrary string values MAY be used, any value containing a ":"
@@ -439,7 +439,7 @@ intDate = numericDate
 -- positive Integer representing the seconds since epoch).
 numericDate :: NominalDiffTime -> Maybe NumericDate
 numericDate i | i < 0 = Nothing
-numericDate i         = Just $ NumericDate $ round i
+numericDate i         = Just $ NumericDate $ fromFloatDigits (realToFrac i :: Double)
 
 -- | Convert a `T.Text` into a 'StringOrURI`. Returns a Nothing if the
 -- String cannot be converted (e.g. if the String contains a ':' but is
@@ -561,10 +561,10 @@ instance ToJSON JOSEHeader where
             ]
 
 instance ToJSON NumericDate where
-    toJSON (NumericDate i) = Number $ scientific (fromIntegral i) 0
+    toJSON (NumericDate i) = Number i
 
 instance FromJSON NumericDate where
-    parseJSON (Number x) = return $ NumericDate $ coefficient x
+    parseJSON (Number x) = return $ NumericDate x
     parseJSON _          = mzero
 
 instance ToJSON Algorithm where
